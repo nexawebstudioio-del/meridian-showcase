@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meridian — Business Solutions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0d0d0d;
+      --cream: #f5f0e8;
+      --gold: #c9a84c;
+      --gold-light: #e8d49a;
+      --muted: #6b6560;
+      --white: #fdfcfa;
+      --line: rgba(13,13,13,0.12);
+      --serif: 'Playfair Display', Georgia, serif;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--white);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    #cursor {
+      position: fixed;
+      width: 10px; height: 10px;
+      background: var(--gold);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s, width 0.3s, height 0.3s, opacity 0.3s;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--ink);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.18s ease, width 0.3s, height 0.3s, border-color 0.3s;
+    }
+    body:hover #cursor { opacity: 1; }
+
+    /* Noise overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: 0.6;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.5rem 4rem;
+      background: rgba(253,252,250,0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      transition: padding 0.4s;
+    }
+    nav.scrolled { padding: 1rem 4rem; }
+
+    .nav-logo {
+      font-family: var(--serif); font-size: 1.5rem; font-weight: 900;
+      letter-spacing: -0.02em; color: var(--ink); text-decoration: none;
+    }
+    .nav-logo span { color: var(--gold); }
+
+    .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+    .nav-links a {
+      font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--muted); text-decoration: none; font-weight: 500;
+      position: relative; padding-bottom: 2px;
+      transition: color 0.25s;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: 0; left: 0;
+      width: 0; height: 1px; background: var(--gold);
+      transition: width 0.3s ease;
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:hover::after { width: 100%; }
+
+    .nav-cta {
+      font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.12em;
+      font-weight: 500; padding: 0.65rem 1.6rem;
+      background: var(--ink); color: var(--white);
+      text-decoration: none; border: 1.5px solid var(--ink);
+      transition: background 0.25s, color 0.25s;
+    }
+    .nav-cta:hover { background: transparent; color: var(--ink); }
+
+    /* ── HERO ── */
+    #hero {
+      min-height: 100vh; display: flex; align-items: center;
+      padding: 8rem 4rem 5rem;
+      background: var(--cream);
+      position: relative; overflow: hidden;
+    }
+
+    .hero-bg-text {
+      position: absolute; right: -2rem; top: 50%; transform: translateY(-50%);
+      font-family: var(--serif); font-size: clamp(12rem, 22vw, 22rem);
+      font-weight: 900; color: transparent;
+      -webkit-text-stroke: 1px rgba(13,13,13,0.07);
+      white-space: nowrap; pointer-events: none; user-select: none;
+      line-height: 1;
+    }
+
+    .hero-inner { max-width: 700px; position: relative; z-index: 1; }
+
+    .hero-label {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.2em;
+      color: var(--gold); font-weight: 500; margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: 1rem;
+      opacity: 0; animation: fadeUp 0.8s 0.2s forwards;
+    }
+    .hero-label::before {
+      content: ''; display: block; width: 40px; height: 1px; background: var(--gold);
+    }
+
+    h1 {
+      font-family: var(--serif); font-size: clamp(3rem, 6vw, 5.5rem);
+      font-weight: 900; line-height: 1.05; letter-spacing: -0.02em;
+      color: var(--ink); margin-bottom: 1.8rem;
+      opacity: 0; animation: fadeUp 0.8s 0.4s forwards;
+    }
+    h1 em { font-style: italic; color: var(--gold); }
+
+    .hero-sub {
+      font-size: 1.1rem; line-height: 1.75; color: var(--muted); max-width: 500px;
+      margin-bottom: 2.8rem;
+      opacity: 0; animation: fadeUp 0.8s 0.6s forwards;
+    }
+
+    .hero-actions {
+      display: flex; gap: 1.2rem; align-items: center;
+      opacity: 0; animation: fadeUp 0.8s 0.8s forwards;
+    }
+    .btn-primary {
+      padding: 0.9rem 2.4rem; background: var(--ink); color: var(--white);
+      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.12em;
+      font-weight: 500; text-decoration: none; font-family: var(--sans);
+      border: 1.5px solid var(--ink); display: inline-block;
+      transition: background 0.25s, color 0.25s;
+    }
+    .btn-primary:hover { background: transparent; color: var(--ink); }
+    .btn-ghost {
+      padding: 0.9rem 2.4rem; background: transparent; color: var(--ink);
+      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.12em;
+      font-weight: 500; text-decoration: none; font-family: var(--sans);
+      border: 1.5px solid rgba(13,13,13,0.3);
+      transition: border-color 0.25s, color 0.25s;
+    }
+    .btn-ghost:hover { border-color: var(--ink); }
+
+    /* hero stats */
+    .hero-stats {
+      position: absolute; right: 4rem; bottom: 4rem;
+      display: flex; flex-direction: column; gap: 2rem;
+      opacity: 0; animation: fadeLeft 0.8s 1s forwards;
+    }
+    .stat { text-align: right; }
+    .stat-num {
+      font-family: var(--serif); font-size: 2.5rem; font-weight: 700;
+      color: var(--ink); line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.16em;
+      color: var(--muted); margin-top: 0.25rem;
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-section {
+      padding: 1.2rem 0; background: var(--ink); overflow: hidden;
+      display: flex; gap: 0;
+    }
+    .marquee-track {
+      display: flex; gap: 3rem; align-items: center;
+      animation: marquee 22s linear infinite; white-space: nowrap;
+    }
+    .marquee-item {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.2em;
+      color: rgba(255,255,255,0.5); font-weight: 500;
+    }
+    .marquee-dot {
+      width: 5px; height: 5px; border-radius: 50%; background: var(--gold);
+      flex-shrink: 0;
+    }
+
+    /* ── SERVICES ── */
+    #services {
+      padding: 8rem 4rem; background: var(--white);
+    }
+    .section-header {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      margin-bottom: 5rem; border-bottom: 1px solid var(--line); padding-bottom: 2.5rem;
+    }
+    .section-label {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.2em;
+      color: var(--gold); font-weight: 500; margin-bottom: 0.8rem;
+    }
+    .section-title {
+      font-family: var(--serif); font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 700; line-height: 1.1; color: var(--ink);
+    }
+    .section-desc {
+      max-width: 340px; font-size: 0.92rem; line-height: 1.7; color: var(--muted);
+      text-align: right;
+    }
+
+    .services-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+      border: 1px solid var(--line);
+    }
+    .service-card {
+      padding: 3rem 2.5rem; border-right: 1px solid var(--line);
+      position: relative; overflow: hidden; cursor: none;
+      transition: background 0.3s;
+    }
+    .service-card:last-child { border-right: none; }
+    .service-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: var(--ink); transform: translateY(101%);
+      transition: transform 0.45s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    .service-card:hover::before { transform: translateY(0); }
+    .service-card > * { position: relative; z-index: 1; }
+
+    .service-num {
+      font-family: var(--serif); font-size: 3.5rem; font-weight: 900;
+      color: rgba(13,13,13,0.08); line-height: 1; margin-bottom: 1.5rem;
+      transition: color 0.3s;
+    }
+    .service-card:hover .service-num { color: rgba(255,255,255,0.1); }
+    .service-name {
+      font-family: var(--serif); font-size: 1.4rem; font-weight: 700;
+      margin-bottom: 1rem; transition: color 0.3s;
+    }
+    .service-card:hover .service-name { color: var(--white); }
+    .service-text {
+      font-size: 0.88rem; line-height: 1.75; color: var(--muted);
+      transition: color 0.3s;
+    }
+    .service-card:hover .service-text { color: rgba(255,255,255,0.65); }
+    .service-arrow {
+      margin-top: 2rem; font-size: 1.5rem; color: var(--gold);
+      display: inline-block; transition: transform 0.3s;
+    }
+    .service-card:hover .service-arrow { transform: translate(6px, -6px); }
+
+    /* ── ABOUT ── */
+    #about {
+      padding: 8rem 4rem; background: var(--cream);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center;
+    }
+
+    .about-visual {
+      position: relative; aspect-ratio: 4/5; background: var(--ink);
+      overflow: hidden;
+    }
+    .about-visual-inner {
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2820 50%, #1a1612 100%);
+    }
+    .about-lines {
+      position: absolute; inset: 0; opacity: 0.15;
+      background-image: repeating-linear-gradient(
+        45deg, transparent, transparent 20px, rgba(201,168,76,0.5) 20px, rgba(201,168,76,0.5) 21px
+      );
+    }
+    .about-badge {
+      position: absolute; bottom: 2.5rem; right: -1.5rem;
+      background: var(--gold); padding: 1.5rem 2rem;
+      font-family: var(--serif); font-size: 0.9rem; font-weight: 700;
+      text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    }
+    .about-badge-num {
+      font-size: 2.8rem; display: block; line-height: 1; margin-bottom: 0.2rem;
+    }
+    .about-quote {
+      position: absolute; top: 2.5rem; left: 2.5rem; right: 2.5rem;
+      font-family: var(--serif); font-size: 1.4rem; font-style: italic;
+      color: rgba(255,255,255,0.7); line-height: 1.5;
+    }
+
+    .about-content .section-label { margin-bottom: 0.8rem; }
+    .about-title {
+      font-family: var(--serif); font-size: clamp(2rem, 3.5vw, 2.8rem);
+      font-weight: 700; line-height: 1.15; color: var(--ink); margin-bottom: 1.8rem;
+    }
+    .about-body {
+      font-size: 0.95rem; line-height: 1.85; color: var(--muted); margin-bottom: 2.5rem;
+    }
+
+    .about-pillars { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2.8rem; }
+    .pillar {
+      display: flex; align-items: center; gap: 1.2rem; padding: 1rem 1.2rem;
+      border: 1px solid var(--line); background: var(--white);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .pillar:hover { border-color: var(--gold); box-shadow: 0 4px 20px rgba(201,168,76,0.1); }
+    .pillar-icon {
+      width: 40px; height: 40px; background: var(--ink); display: flex;
+      align-items: center; justify-content: center; flex-shrink: 0;
+      font-size: 1.1rem;
+    }
+    .pillar-name { font-size: 0.85rem; font-weight: 500; letter-spacing: 0.04em; }
+
+    /* ── PROCESS ── */
+    #process {
+      padding: 8rem 4rem; background: var(--ink); color: var(--white);
+    }
+    #process .section-label { color: var(--gold-light); }
+    #process .section-title { color: var(--white); }
+    #process .section-desc { color: rgba(255,255,255,0.5); }
+    #process .section-header { border-bottom-color: rgba(255,255,255,0.1); }
+
+    .process-steps {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .step {
+      padding: 3rem 2rem; border-right: 1px solid rgba(255,255,255,0.1);
+      position: relative;
+    }
+    .step:last-child { border-right: none; }
+    .step-num {
+      font-family: var(--serif); font-size: 4rem; font-weight: 900;
+      color: rgba(255,255,255,0.07); line-height: 1; margin-bottom: 1.5rem;
+    }
+    .step-name {
+      font-family: var(--serif); font-size: 1.2rem; font-weight: 700;
+      color: var(--white); margin-bottom: 0.8rem;
+    }
+    .step-text { font-size: 0.85rem; line-height: 1.7; color: rgba(255,255,255,0.5); }
+    .step-line {
+      position: absolute; top: 3rem; right: 0;
+      width: 1px; height: 40px; background: var(--gold); opacity: 0.4;
+    }
+    .step:last-child .step-line { display: none; }
+
+    /* ── TESTIMONIALS ── */
+    #testimonials { padding: 8rem 4rem; background: var(--white); }
+    .testimonials-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+      margin-top: 4rem;
+    }
+    .testimonial {
+      padding: 2.5rem; border: 1px solid var(--line);
+      position: relative; transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .testimonial:hover {
+      border-color: var(--gold);
+      box-shadow: 0 8px 40px rgba(201,168,76,0.08);
+    }
+    .testimonial-quote {
+      font-family: var(--serif); font-size: 2.5rem; font-weight: 900;
+      color: var(--gold); line-height: 1; margin-bottom: 1.2rem;
+    }
+    .testimonial-text {
+      font-size: 0.9rem; line-height: 1.8; color: var(--muted); margin-bottom: 1.8rem;
+      font-style: italic;
+    }
+    .testimonial-author { display: flex; align-items: center; gap: 0.8rem; }
+    .author-avatar {
+      width: 42px; height: 42px; border-radius: 50%; background: var(--ink);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--serif); font-weight: 700; color: var(--gold); font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .author-name { font-size: 0.85rem; font-weight: 500; }
+    .author-role { font-size: 0.75rem; color: var(--muted); margin-top: 0.1rem; }
+
+    /* ── CTA ── */
+    #cta {
+      padding: 8rem 4rem; background: var(--cream);
+      text-align: center; position: relative; overflow: hidden;
+    }
+    .cta-bg {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(201,168,76,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .cta-title {
+      font-family: var(--serif); font-size: clamp(2.5rem, 5vw, 4.5rem);
+      font-weight: 900; line-height: 1.05; color: var(--ink); margin-bottom: 1.5rem;
+      position: relative;
+    }
+    .cta-sub {
+      font-size: 1rem; color: var(--muted); max-width: 480px; margin: 0 auto 3rem;
+      line-height: 1.75; position: relative;
+    }
+    .cta-actions { display: flex; justify-content: center; gap: 1.2rem; position: relative; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--ink); color: var(--white); padding: 4rem 4rem 2.5rem;
+    }
+    .footer-top {
+      display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 4rem;
+      padding-bottom: 3rem; border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 2.5rem;
+    }
+    .footer-brand .nav-logo { color: var(--white); display: block; margin-bottom: 1rem; }
+    .footer-tagline { font-size: 0.85rem; color: rgba(255,255,255,0.45); line-height: 1.7; }
+    .footer-col h4 {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.2em;
+      color: rgba(255,255,255,0.4); margin-bottom: 1.5rem; font-weight: 500;
+    }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; }
+    .footer-col a {
+      font-size: 0.88rem; color: rgba(255,255,255,0.65);
+      text-decoration: none; transition: color 0.25s;
+    }
+    .footer-col a:hover { color: var(--gold); }
+    .footer-bottom {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: rgba(255,255,255,0.35);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeLeft {
+      from { opacity: 0; transform: translateX(30px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* scroll reveal */
+    .reveal {
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* mobile hamburger */
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: none; background: none; border: none; }
+    .hamburger span { display: block; width: 22px; height: 1.5px; background: var(--ink); }
+
+    @media (max-width: 900px) {
+      nav { padding: 1.2rem 2rem; }
+      .nav-links, .nav-cta { display: none; }
+      .hamburger { display: flex; }
+      #hero { padding: 7rem 2rem 4rem; }
+      .hero-stats { display: none; }
+      #services { padding: 5rem 2rem; }
+      .services-grid { grid-template-columns: 1fr; }
+      .service-card { border-right: none; border-bottom: 1px solid var(--line); }
+      #about { grid-template-columns: 1fr; padding: 5rem 2rem; gap: 3rem; }
+      .about-visual { aspect-ratio: 3/2; }
+      #process { padding: 5rem 2rem; }
+      .process-steps { grid-template-columns: 1fr 1fr; }
+      .testimonials-grid { grid-template-columns: 1fr; }
+      #cta { padding: 5rem 2rem; }
+      footer { padding: 3rem 2rem 2rem; }
+      .footer-top { grid-template-columns: 1fr 1fr; gap: 2rem; }
+      .section-header { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+      .section-desc { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- NAV -->
+  <nav id="navbar">
+    <a href="#" class="nav-logo">Meri<span>dian</span></a>
+    <ul class="nav-links">
+      <li><a href="#services">Services</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#process">Process</a></li>
+      <li><a href="#testimonials">Clients</a></li>
+    </ul>
+    <a href="#cta" class="nav-cta">Get Started</a>
+    <button class="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-bg-text">MERIDIAN</div>
+    <div class="hero-inner">
+      <p class="hero-label">Est. 2015 · Strategy & Growth</p>
+      <h1>Where Vision<br>Meets <em>Execution</em></h1>
+      <p class="hero-sub">We partner with ambitious companies to unlock transformative growth—combining sharp strategy, design thinking, and relentless execution.</p>
+      <div class="hero-actions">
+        <a href="#services" class="btn-primary">Explore Services</a>
+        <a href="#about" class="btn-ghost">Our Story</a>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">340+</div><div class="stat-label">Projects Delivered</div></div>
+      <div class="stat"><div class="stat-num">$2B+</div><div class="stat-label">Revenue Generated</div></div>
+      <div class="stat"><div class="stat-num">98%</div><div class="stat-label">Client Retention</div></div>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-section">
+    <div class="marquee-track" id="marquee">
+      <span class="marquee-item">Strategic Consulting</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Brand Identity</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Market Expansion</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Digital Transformation</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Financial Advisory</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Operational Excellence</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Product Strategy</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Growth Marketing</span><span class="marquee-dot"></span>
+      <!-- duplicate for loop -->
+      <span class="marquee-item">Strategic Consulting</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Brand Identity</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Market Expansion</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Digital Transformation</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Financial Advisory</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Operational Excellence</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Product Strategy</span><span class="marquee-dot"></span>
+      <span class="marquee-item">Growth Marketing</span><span class="marquee-dot"></span>
+    </div>
+  </div>
+
+  <!-- SERVICES -->
+  <section id="services">
+    <div class="section-header reveal">
+      <div>
+        <p class="section-label">What We Do</p>
+        <h2 class="section-title">Our Core<br>Services</h2>
+      </div>
+      <p class="section-desc">A focused suite of high-impact offerings designed to transform your business at every critical stage.</p>
+    </div>
+    <div class="services-grid reveal">
+      <div class="service-card">
+        <div class="service-num">01</div>
+        <div class="service-name">Strategic Advisory</div>
+        <p class="service-text">We help leadership teams navigate complex decisions with clarity—from market entry and M&A to organizational design and long-range planning.</p>
+        <span class="service-arrow">↗</span>
+      </div>
+      <div class="service-card">
+        <div class="service-num">02</div>
+        <div class="service-name">Brand & Design</div>
+        <p class="service-text">We craft brand identities that command attention and build lasting loyalty—from visual systems and messaging to full customer experience design.</p>
+        <span class="service-arrow">↗</span>
+      </div>
+      <div class="service-card">
+        <div class="service-num">03</div>
+        <div class="service-name">Growth Systems</div>
+        <p class="service-text">We build the engines that compound—combining data infrastructure, performance marketing, and product-led growth into a seamless system.</p>
+        <span class="service-arrow">↗</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <div class="about-visual reveal">
+      <div class="about-visual-inner"></div>
+      <div class="about-lines"></div>
+      <div class="about-quote">"The most effective strategy is the one your team will actually execute."</div>
+      <div class="about-badge">
+        <span class="about-badge-num">10+</span>
+        Years of Impact
+      </div>
+    </div>
+    <div class="about-content reveal">
+      <p class="section-label">Who We Are</p>
+      <h2 class="about-title">Built by Practitioners, Not Theorists</h2>
+      <p class="about-body">Meridian was founded on a simple belief: great strategy is worthless without equally great execution. Our team of senior advisors has built and scaled companies across four continents, giving us the hard-won insights that can't be taught in business school.</p>
+      <div class="about-pillars">
+        <div class="pillar">
+          <div class="pillar-icon">◈</div>
+          <span class="pillar-name">Uncompromising Integrity</span>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon">◈</div>
+          <span class="pillar-name">Results-First Mindset</span>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon">◈</div>
+          <span class="pillar-name">Relentless Partnership</span>
+        </div>
+      </div>
+      <a href="#cta" class="btn-primary">Work With Us</a>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section id="process">
+    <div class="section-header reveal">
+      <div>
+        <p class="section-label">How We Work</p>
+        <h2 class="section-title">Our Process</h2>
+      </div>
+      <p class="section-desc">A proven four-phase engagement model built for clarity, speed, and lasting impact.</p>
+    </div>
+    <div class="process-steps reveal">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-name">Discover</div>
+        <p class="step-text">We immerse ourselves in your business—understanding the context, constraints, and opportunities that others miss.</p>
+        <div class="step-line"></div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-name">Diagnose</div>
+        <p class="step-text">We identify root causes, not symptoms. Our diagnostic process cuts through complexity to surface what truly matters.</p>
+        <div class="step-line"></div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-name">Design</div>
+        <p class="step-text">We develop strategies and solutions that are pragmatic, tailored, and built to survive contact with reality.</p>
+        <div class="step-line"></div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-name">Deliver</div>
+        <p class="step-text">We stay in the room through implementation, ensuring your team has the capability to sustain results long after we leave.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section id="testimonials">
+    <div class="section-header reveal">
+      <div>
+        <p class="section-label">Client Stories</p>
+        <h2 class="section-title">What Our Clients Say</h2>
+      </div>
+      <p class="section-desc">We measure success by the results our clients achieve, not the reports we produce.</p>
+    </div>
+    <div class="testimonials-grid reveal">
+      <div class="testimonial">
+        <div class="testimonial-quote">"</div>
+        <p class="testimonial-text">Meridian didn't just give us a strategy deck—they worked alongside our team for six months. Revenue grew 140% in the year that followed.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">SK</div>
+          <div><div class="author-name">Sarah Kim</div><div class="author-role">CEO, Venture Labs</div></div>
+        </div>
+      </div>
+      <div class="testimonial">
+        <div class="testimonial-quote">"</div>
+        <p class="testimonial-text">Their brand work transformed how we show up in the market. We closed our Series B three months after the rebrand launched.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">MT</div>
+          <div><div class="author-name">Marcus Torres</div><div class="author-role">Founder, Archetype</div></div>
+        </div>
+      </div>
+      <div class="testimonial">
+        <div class="testimonial-quote">"</div>
+        <p class="testimonial-text">Best investment we've made. Meridian's team identified operational inefficiencies that were costing us $4M annually. Fixed in 90 days.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">JN</div>
+          <div><div class="author-name">Jenna Nakamura</div><div class="author-role">COO, Flux Systems</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta">
+    <div class="cta-bg"></div>
+    <p class="section-label reveal">Ready to Begin?</p>
+    <h2 class="cta-title reveal">Let's Build<br>Something<br><em style="font-family:var(--serif);font-style:italic;color:var(--gold)">Remarkable</em></h2>
+    <p class="cta-sub reveal">Schedule a complimentary strategy session and discover what's truly possible for your business.</p>
+    <div class="cta-actions reveal">
+      <a href="#" class="btn-primary">Book a Consultation</a>
+      <a href="#" class="btn-ghost">Download Case Studies</a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#" class="nav-logo">Meri<span>dian</span></a>
+        <p class="footer-tagline">We partner with ambitious companies to build strategies that endure and results that compound.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Services</h4>
+        <ul>
+          <li><a href="#">Strategic Advisory</a></li>
+          <li><a href="#">Brand & Design</a></li>
+          <li><a href="#">Growth Systems</a></li>
+          <li><a href="#">Financial Advisory</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About Us</a></li>
+          <li><a href="#">Our Team</a></li>
+          <li><a href="#">Case Studies</a></li>
+          <li><a href="#">Careers</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Connect</h4>
+        <ul>
+          <li><a href="#">hello@meridian.co</a></li>
+          <li><a href="#">LinkedIn</a></li>
+          <li><a href="#">Twitter / X</a></li>
+          <li><a href="#">Newsletter</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Meridian Advisory. All rights reserved.</span>
+      <span>Privacy · Terms · Cookies</span>
+    </div>
+  </footer>
+
+  <script>
+    // Custom cursor
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursor-ring');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    function animateCursor() {
+      cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+      rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+
+    document.querySelectorAll('a, button, .service-card, .pillar').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.width = '18px'; cursor.style.height = '18px';
+        ring.style.width = '52px'; ring.style.height = '52px';
+        ring.style.borderColor = 'var(--gold)';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.width = '10px'; cursor.style.height = '10px';
+        ring.style.width = '36px'; ring.style.height = '36px';
+        ring.style.borderColor = 'var(--ink)';
+      });
+    });
+
+    // Nav scroll
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e, i) => {
+        if (e.isIntersecting) {
+          setTimeout(() => e.target.classList.add('visible'), i * 80);
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    reveals.forEach(r => io.observe(r));
+
+    // Smooth anchor scroll
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+      });
+    });
+  </script>
+</body>
+</html>
